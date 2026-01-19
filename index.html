@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NutriPlan - Food, Nutrition & Fitness Planner</title>
+
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    ></script>
+
+    <script src="https://cdn.jsdelivr.net/ajax/libs/sweetalert2@11"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Animate.css (used by SweetAlert2 animations) -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+            },
+            colors: {
+              emerald: {
+                50: "#ecfdf5",
+                100: "#d1fae5",
+                500: "#10b981",
+                600: "#059669",
+                900: "#064e3b",
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="bg-gray-50 font-sans">
+    <!-- Toast container (non-blocking notifications) -->
+    <div
+      id="toast-container"
+      class="fixed top-4 right-4 z-[9999] flex flex-col gap-3 pointer-events-none"
+    ></div>
+    <div
+      id="app-loading-overlay"
+      class="loading fixed inset-0 bg-white z-[100] flex items-center justify-center transition-opacity duration-500"
+    >
+      <div class="text-center">
+        <div class="relative w-20 h-20 mx-auto mb-6">
+          <div
+            class="absolute inset-0 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 animate-pulse"
+          ></div>
+          <div class="absolute inset-0 flex items-center justify-center">
+            <i class="fa-solid fa-leaf text-white text-3xl animate-bounce"></i>
+          </div>
+        </div>
+        <h2 class="text-2xl font-bold text-gray-900 mb-2">NutriPlan</h2>
+        <p class="text-gray-500 mb-4">Loading your wellness journey...</p>
+      </div>
+    </div>
+
+    <div
+      id="sidebar-overlay"
+      class="sidebar-overlay hidden fixed inset-0 bg-black/50 z-30 transition-opacity"
+    ></div>
+
+    <div
+      id="sidebar"
+      class="fixed left-0 top-0 h-full w-72 bg-white border-r border-gray-200 flex flex-col z-40 transition-transform -translate-x-full md:translate-x-0 duration-300"
+    >
+      <div class="p-6 border-b border-gray-100">
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center"
+          >
+            <i class="fa-solid fa-leaf text-white text-lg"></i>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold text-gray-900">NutriPlan</h1>
+            <p class="text-xs text-gray-500">Your Wellness Journey</p>
+          </div>
+          <button
+            id="sidebar-close-btn"
+            class="md:hidden ml-auto text-gray-500 hover:text-gray-800"
+          >
+            <i class="fa-solid fa-xmark text-xl"></i>
+          </button>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-4 py-6 overflow-y-auto">
+        <p
+          class="px-3 text-[11px] font-semibold text-gray-400 tracking-wider uppercase mb-3"
+        >
+          Main Menu
+        </p>
+        <ul class="space-y-2">
+          <li>
+            <a
+              href="#home"
+              class="nav-link flex items-center gap-3 px-3 py-3 rounded-lg transition-all text-gray-600 hover:bg-gray-50 hover:text-emerald-600"
+            >
+              <i class="fa-solid fa-utensils w-6 text-center"></i>
+              <span class="font-medium">Meals & Recipes</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href="#scanner"
+              class="nav-link flex items-center gap-3 px-3 py-3 rounded-lg transition-all text-gray-600 hover:bg-gray-50 hover:text-emerald-600"
+            >
+              <i class="fa-solid fa-barcode w-6 text-center"></i>
+              <span class="font-medium">Product Scanner</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href="#foodlog"
+              class="nav-link flex items-center gap-3 px-3 py-3 rounded-lg transition-all text-gray-600 hover:bg-gray-50 hover:text-emerald-600"
+            >
+              <i class="fa-solid fa-chart-pie w-6 text-center"></i>
+              <span class="font-medium">Food Log</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <!-- User Card (matches the demo) -->
+      <div class="p-4 border-t border-gray-100">
+        <div
+          class="flex items-center gap-3 rounded-2xl bg-gray-50 p-3 border border-gray-100"
+        >
+          <div
+            class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white font-bold"
+          >
+            <i class="fa-solid fa-user"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-gray-900 leading-tight truncate">
+              Ahmed Medhat
+            </p>
+            <p class="text-xs text-emerald-700 font-semibold">Premium Member</p>
+          </div>
+          <div class="ml-auto text-emerald-600">
+            <i class="fa-solid fa-crown"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      id="main-content"
+      class="md:ml-72 transition-all min-h-screen flex flex-col"
+    >
+      <header class="bg-white border-b border-gray-200 sticky top-0 z-20">
+        <div class="px-6 py-4 flex items-center gap-4">
+          <button id="header-menu-btn" class="md:hidden text-gray-600">
+            <i class="fa-solid fa-bars text-xl"></i>
+          </button>
+          <div>
+            <h2 id="page-title" class="text-xl font-bold text-gray-900">
+              Meals & Recipes
+            </h2>
+          </div>
+        </div>
+      </header>
+
+      <section
+        id="search-filters-section"
+        class="px-6 py-6 bg-white border-b border-gray-200"
+      >
+        <div class="max-w-7xl mx-auto space-y-4">
+          <p class="text-sm text-gray-500">
+            Discover delicious and nutritious recipes tailored for you
+          </p>
+          <div class="relative">
+            <i
+              class="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
+            ></i>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Search recipes by name, ingredient, or cuisine..."
+              class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
+            />
+          </div>
+
+          <div>
+            <h3
+              class="text-sm font-semibold text-gray-500 mb-3 uppercase tracking-wider"
+            >
+              Cuisines
+            </h3>
+            <div
+              id="cuisines-container"
+              class="flex gap-2 overflow-x-auto pb-2 scrollbar-hide"
+            ></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="browse-meal-type" class="px-6 py-6 bg-white">
+        <div class="max-w-7xl mx-auto">
+          <div class="flex items-center justify-between gap-4 mb-4">
+            <div>
+              <h3 class="text-lg font-bold text-gray-900">
+                Browse by Meal Type
+              </h3>
+              <p class="text-sm text-gray-500">
+                Find the perfect recipe for any time of day
+              </p>
+            </div>
+            <button
+              id="view-all-mealtypes"
+              class="text-sm font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
+            >
+              View All <i class="fa-solid fa-chevron-right text-xs"></i>
+            </button>
+          </div>
+          <div
+            id="mealtypes-container"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3"
+          ></div>
+        </div>
+      </section>
+
+      <section id="all-recipes-section" class="px-6 py-8 flex-1 bg-gray-50">
+        <div class="max-w-7xl mx-auto">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-gray-900">All Recipes</h2>
+              <p id="recipes-count" class="text-sm text-gray-500">Loading...</p>
+            </div>
+
+            <div
+              class="flex items-center gap-2 bg-white border border-gray-200 rounded-lg p-1 shadow-sm"
+            >
+              <button
+                id="layout-grid-btn"
+                class="layout-btn px-3 py-2 rounded-md text-gray-700 hover:bg-gray-50"
+                aria-label="Grid view"
+              >
+                <i class="fa-solid fa-border-all"></i>
+              </button>
+              <button
+                id="layout-list-btn"
+                class="layout-btn px-3 py-2 rounded-md text-gray-700 hover:bg-gray-50"
+                aria-label="List view"
+              >
+                <i class="fa-solid fa-list"></i>
+              </button>
+            </div>
+          </div>
+          <div
+            id="recipes-grid"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+          ></div>
+        </div>
+      </section>
+
+      <section id="meal-details" class="hidden bg-white min-h-screen">
+        <div class="relative h-64 md:h-80 w-full">
+          <img id="detail-img" src="" class="w-full h-full object-cover" />
+          <div
+            class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"
+          ></div>
+          <button
+            onclick="window.history.back()"
+            class="absolute top-4 left-4 bg-white/20 backdrop-blur-md p-2 rounded-full text-white hover:bg-white/40 transition"
+          >
+            <i class="fa-solid fa-arrow-left text-xl"></i>
+          </button>
+          <div class="absolute bottom-0 left-0 p-6 text-white">
+            <span
+              id="detail-area"
+              class="bg-emerald-500 px-2 py-1 rounded text-xs font-bold uppercase mb-2 inline-block"
+            ></span>
+            <h1 id="detail-title" class="text-3xl md:text-4xl font-bold"></h1>
+          </div>
+        </div>
+
+        <div class="max-w-5xl mx-auto px-6 py-8 grid md:grid-cols-3 gap-8">
+          <div class="md:col-span-1 space-y-6">
+            <div class="bg-gray-50 p-6 rounded-2xl border border-gray-100">
+              <h3 class="text-lg font-bold text-gray-900 mb-4">Ingredients</h3>
+              <ul
+                id="detail-ingredients"
+                class="space-y-2 text-sm text-gray-700"
+              ></ul>
+            </div>
+
+            <div class="flex flex-col gap-3">
+              <button
+                id="log-meal-btn"
+                class="w-full py-3 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition flex items-center justify-center gap-2"
+              >
+                <i class="fa-solid fa-plus-circle"></i> Add to Daily Log
+              </button>
+              <a
+                id="detail-youtube"
+                href="#"
+                target="_blank"
+                class="w-full py-3 bg-red-600 text-white rounded-xl font-bold hover:bg-red-700 transition flex items-center justify-center gap-2"
+              >
+                <i class="fa-brands fa-youtube"></i> Watch Tutorial
+              </a>
+            </div>
+          </div>
+
+          <div class="md:col-span-2">
+            <h3 class="text-xl font-bold text-gray-900 mb-4">Instructions</h3>
+            <p
+              id="detail-instructions"
+              class="text-gray-600 leading-relaxed whitespace-pre-line"
+            ></p>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="products-section"
+        class="px-8 py-8 bg-gray-50 min-h-screen hidden"
+      >
+        <div class="max-w-7xl mx-auto">
+          <div
+            class="bg-[#008d75] rounded-3xl p-8 shadow-lg text-white mb-8 relative overflow-hidden"
+          >
+            <div class="absolute top-0 right-0 p-4 opacity-10">
+              <i class="fa-solid fa-barcode text-9xl"></i>
+            </div>
+
+            <h2 class="text-2xl font-bold mb-2 flex items-center gap-2">
+              <i class="fa-solid fa-barcode"></i> Product Search & Barcode
+              Scanner
+            </h2>
+            <p class="text-emerald-100 mb-6">
+              Search for packaged food products to view nutrition information
+            </p>
+
+            <div class="space-y-4">
+              <div class="flex gap-2">
+                <div class="relative flex-1">
+                  <input
+                    id="product-search-input"
+                    type="text"
+                    placeholder="Search by product name (e.g., Cheerios, Nutella)..."
+                    class="w-full pl-4 pr-10 py-3 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                  />
+                  <i
+                    class="fa-solid fa-magnifying-glass absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  ></i>
+                </div>
+                <button
+                  id="search-product-name-btn"
+                  class="bg-white text-[#008d75] px-6 py-3 rounded-lg font-bold hover:bg-gray-100 transition"
+                >
+                  Search
+                </button>
+              </div>
+
+              <div class="flex items-center gap-4 text-emerald-200 text-sm">
+                <div class="h-px bg-emerald-600 flex-1"></div>
+                <span>or</span>
+                <div class="h-px bg-emerald-600 flex-1"></div>
+              </div>
+
+              <div class="flex gap-2">
+                <div class="relative flex-1">
+                  <input
+                    id="barcode-search-input"
+                    type="text"
+                    placeholder="Enter barcode number (e.g., 7613034626844)"
+                    class="w-full pl-4 pr-10 py-3 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                  />
+                  <i
+                    class="fa-solid fa-barcode absolute right-4 top-1/2 -translate-y-1/2 text-gray-400"
+                  ></i>
+                </div>
+                <button
+                  id="search-barcode-btn"
+                  class="bg-yellow-500 text-white px-6 py-3 rounded-lg font-bold hover:bg-yellow-600 transition flex items-center gap-2"
+                >
+                  <i class="fa-solid fa-magnifying-glass"></i> Lookup
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 mb-8">
+            <span class="text-gray-600 font-medium"
+              >Filter by Nutri-Score:</span
+            >
+            <div class="flex gap-2">
+              <button
+                class="w-8 h-8 rounded bg-gray-200 hover:bg-gray-300 text-gray-600 font-bold text-xs transition"
+              >
+                All
+              </button>
+              <button
+                class="w-8 h-8 rounded bg-[#038141] text-white font-bold text-xs shadow-sm hover:scale-110 transition"
+              >
+                A
+              </button>
+              <button
+                class="w-8 h-8 rounded bg-[#85BB2F] text-white font-bold text-xs shadow-sm hover:scale-110 transition"
+              >
+                B
+              </button>
+              <button
+                class="w-8 h-8 rounded bg-[#FECB02] text-white font-bold text-xs shadow-sm hover:scale-110 transition"
+              >
+                C
+              </button>
+              <button
+                class="w-8 h-8 rounded bg-[#EE8100] text-white font-bold text-xs shadow-sm hover:scale-110 transition"
+              >
+                D
+              </button>
+              <button
+                class="w-8 h-8 rounded bg-[#E63E11] text-white font-bold text-xs shadow-sm hover:scale-110 transition"
+              >
+                E
+              </button>
+            </div>
+          </div>
+
+          <div class="mb-10">
+            <h3 class="text-lg font-bold text-gray-900 mb-4">
+              Browse by Category
+            </h3>
+            <div class="flex flex-wrap gap-3">
+              <button
+                onclick="app.loadProductCategory('Breakfast cereals')"
+                class="px-4 py-2 rounded-lg bg-orange-500 text-white font-semibold flex items-center gap-2 hover:bg-orange-600 transition"
+              >
+                <i class="fa-solid fa-wheat-awn"></i> Breakfast Cereals
+              </button>
+              <button
+                onclick="app.loadProductCategory('Beverages')"
+                class="px-4 py-2 rounded-lg bg-blue-500 text-white font-semibold flex items-center gap-2 hover:bg-blue-600 transition"
+              >
+                <i class="fa-solid fa-bottle-water"></i> Beverages
+              </button>
+              <button
+                onclick="app.loadProductCategory('Snacks')"
+                class="px-4 py-2 rounded-lg bg-purple-500 text-white font-semibold flex items-center gap-2 hover:bg-purple-600 transition"
+              >
+                <i class="fa-solid fa-cookie-bite"></i> Snacks
+              </button>
+              <button
+                onclick="app.loadProductCategory('Dairies')"
+                class="px-4 py-2 rounded-lg bg-cyan-500 text-white font-semibold flex items-center gap-2 hover:bg-cyan-600 transition"
+              >
+                <i class="fa-solid fa-cheese"></i> Dairy Products
+              </button>
+              <button
+                onclick="app.loadProductCategory('Fruits')"
+                class="px-4 py-2 rounded-lg bg-red-500 text-white font-semibold flex items-center gap-2 hover:bg-red-600 transition"
+              >
+                <i class="fa-solid fa-apple-whole"></i> Fruits
+              </button>
+              <button
+                onclick="app.loadProductCategory('Vegetables')"
+                class="px-4 py-2 rounded-lg bg-green-500 text-white font-semibold flex items-center gap-2 hover:bg-green-600 transition"
+              >
+                <i class="fa-solid fa-carrot"></i> Vegetables
+              </button>
+              <button
+                onclick="app.loadProductCategory('Breads')"
+                class="px-4 py-2 rounded-lg bg-yellow-600 text-white font-semibold flex items-center gap-2 hover:bg-yellow-700 transition"
+              >
+                <i class="fa-solid fa-bread-slice"></i> Breads
+              </button>
+              <button
+                onclick="app.loadProductCategory('Meats')"
+                class="px-4 py-2 rounded-lg bg-red-700 text-white font-semibold flex items-center gap-2 hover:bg-red-800 transition"
+              >
+                <i class="fa-solid fa-drumstick-bite"></i> Meats
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="products-grid"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+          >
+            <div
+              class="col-span-full flex flex-col items-center justify-center py-12 text-gray-400"
+            >
+              <div
+                class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4"
+              >
+                <i class="fa-solid fa-box-open text-3xl text-gray-300"></i>
+              </div>
+              <p class="font-medium">No products to display</p>
+              <p class="text-sm">Search for a product or browse by category</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section
+        id="foodlog-section"
+        class="hidden px-6 py-8 min-h-screen bg-gray-50"
+      >
+        <div class="max-w-6xl mx-auto grid lg:grid-cols-2 gap-8">
+          <div class="space-y-6">
+            <div
+              class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200"
+            >
+              <h2 class="text-xl font-bold text-gray-900 mb-2">
+                Today's Summary
+              </h2>
+              <div id="chart-container" class="w-full h-64"></div>
+              <div class="grid grid-cols-3 gap-4 text-center mt-4">
+                <div class="p-3 bg-blue-50 rounded-xl">
+                  <div class="text-xs text-blue-600 font-bold uppercase">
+                    Protein
+                  </div>
+                  <div
+                    class="text-xl font-bold text-gray-900"
+                    id="total-protein"
+                  >
+                    0g
+                  </div>
+                </div>
+                <div class="p-3 bg-yellow-50 rounded-xl">
+                  <div class="text-xs text-yellow-600 font-bold uppercase">
+                    Carbs
+                  </div>
+                  <div class="text-xl font-bold text-gray-900" id="total-carbs">
+                    0g
+                  </div>
+                </div>
+                <div class="p-3 bg-red-50 rounded-xl">
+                  <div class="text-xs text-red-600 font-bold uppercase">
+                    Fat
+                  </div>
+                  <div class="text-xl font-bold text-gray-900" id="total-fat">
+                    0g
+                  </div>
+                </div>
+              </div>
+              <div class="text-center mt-4 pt-4 border-t border-gray-100">
+                <span class="text-gray-500 text-sm">Total Energy:</span>
+                <span
+                  id="total-calories"
+                  class="text-2xl font-bold text-emerald-600 ml-2"
+                  >0 kcal</span
+                >
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 h-fit"
+          >
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-xl font-bold text-gray-900">Consumed Items</h2>
+              <button
+                id="clear-log-btn"
+                class="text-xs text-red-500 hover:text-red-700 font-medium"
+              >
+                Clear Log
+              </button>
+            </div>
+            <div
+              id="logged-items-list"
+              class="space-y-3 max-h-[600px] overflow-y-auto pr-2"
+            ></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Toast notifications (top-right) -->
+    <div
+      id="toast-root"
+      class="fixed top-4 right-4 z-[9999] flex flex-col gap-3 pointer-events-none"
+    ></div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
