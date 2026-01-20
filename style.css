@@ -1,6 +1,3 @@
-/* =========================================
-   1. Global Settings
-   ========================================= */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 body {
@@ -9,16 +6,10 @@ body {
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* =========================================
-   2. Routing & Animations
-   ========================================= */
-
-/* Critical for JS Routing - ensures sections hide correctly */
 .hidden {
     display: none !important;
 }
 
-/* Smooth Fade In Animation for Sections */
 section {
     animation: fadeIn 0.4s ease-out forwards;
 }
@@ -34,11 +25,6 @@ section {
     }
 }
 
-/* =========================================
-   3. Custom Scrollbars
-   ========================================= */
-
-/* Global Scrollbar (Sidebar & Main Body) */
 ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
@@ -49,27 +35,23 @@ section {
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #cbd5e1; /* Gray-300 */
+    background: #cbd5e1; 
     border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8; /* Gray-400 */
+    background: #94a3b8; 
 }
 
-/* Utility to hide scrollbar but allow scrolling (Used for Categories) */
 .scrollbar-hide::-webkit-scrollbar {
     display: none;
 }
 
 .scrollbar-hide {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
+    -ms-overflow-style: none;  
+    scrollbar-width: none;  
 }
 
-/* =========================================
-   4. Loading Overlay Transition
-   ========================================= */
 .loading {
     opacity: 1;
     pointer-events: all;
@@ -81,9 +63,6 @@ section {
     pointer-events: none;
 }
 
-/* =========================================
-   5. Toast Notifications
-   ========================================= */
 
 @keyframes toastIn {
   from { opacity: 0; transform: translateX(16px) translateY(-4px); }
@@ -103,9 +82,6 @@ section {
 .toast.toast-leave {
   animation: toastOut 200ms ease-in forwards;
 }
-/* Add this to your style.css */
-
-/* Animation for the Food Log Items */
 @keyframes fadeInUp {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
@@ -115,15 +91,14 @@ section {
     animation: fadeInUp 0.5s ease-out forwards;
 }
 
-/* Ensure SweetAlert sits on top */
 div:where(.swal2-container) {
     z-index: 9999 !important;
-    /* Force center alignment even if other global CSS affects flex alignment */
+   
     align-items: center !important;
     justify-content: center !important;
 }
 
-/* Custom separator line for the scanner */
+
 .scanner-divider {
     display: flex;
     align-items: center;
