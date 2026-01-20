@@ -1,12 +1,7 @@
-// ==========================================
-// 1. API Handler
-// ==========================================
 class APIHandler {
     constructor() {
-        // Primary (assignment) API base
         this.baseUrl = "https://nutriplan-api.vercel.app/api/";
 
-        // Fallback public APIs (keeps the demo usable if the assignment API is down)
         this.mealsUrl = "https://www.themealdb.com/api/json/v1/1/";
         this.productSearchUrl = "https://world.openfoodfacts.org/cgi/search.pl";
         this.productBarcodeUrl = "https://world.openfoodfacts.org/api/v0/product/";
@@ -19,8 +14,6 @@ class APIHandler {
     }
 
     async _tryManyJson(urls, opts) {
-        // Tries a list of URLs and returns the first JSON response that succeeds.
-        // Useful because the assignment API endpoint names may differ from our guesses.
         let lastErr;
         for (const url of urls) {
             try {
@@ -33,14 +26,12 @@ class APIHandler {
     }
 
     _unwrapList(data) {
-        // Accepts multiple common response shapes.
         if (!data) return [];
         if (Array.isArray(data)) return data;
         return data.data || data.items || data.results || data.recipes || data.products || [];
     }
 
     _normalizeProduct(p) {
-        // Normalize different product shapes (NutriPlan API vs OpenFoodFacts)
         if (!p) return null;
         const nutriments = p.nutriments || p.nutrition || p.macros || {};
         return {
@@ -72,13 +63,10 @@ class APIHandler {
     }
 
     async getMeals(query = "") {
-        // 1) Try assignment API
-        // Expected shape (best-effort): { data: [...] } OR [...] 
         try {
             const data = await this._tryJson(`${this.baseUrl}recipes?search=${encodeURIComponent(query || '')}`);
             return Array.isArray(data) ? data : (data.data || data.recipes || []);
         } catch (_) {
-            // 2) Fallback: MealDB
             const endpoint = query ? `search.php?s=${query}` : `search.php?s=`;
             try {
                 const data = await this._tryJson(this.mealsUrl + endpoint);
@@ -91,7 +79,6 @@ class APIHandler {
     }
 
     async getCategories() {
-        // Assignment API (best-effort): /meal-types or /categories
         try {
             const data = await this._tryJson(`${this.baseUrl}meal-types`);
             return Array.isArray(data) ? data : (data.data || data.mealTypes || []);
@@ -104,7 +91,6 @@ class APIHandler {
     }
 
     async getAreas() {
-        // Assignment API (best-effort): /cuisines
         try {
             const data = await this._tryJson(`${this.baseUrl}cuisines`);
             return Array.isArray(data) ? data : (data.data || data.cuisines || []);
@@ -119,7 +105,6 @@ class APIHandler {
     }
 
     async getMealsByCategory(category) {
-        // Assignment API (best-effort)
         try {
             const data = await this._tryJson(`${this.baseUrl}recipes?mealType=${encodeURIComponent(category)}`);
             return Array.isArray(data) ? data : (data.data || data.recipes || []);
@@ -151,13 +136,9 @@ class APIHandler {
         } catch (error) { return null; }
     }
 
-    // --- New Product Logic ---
-    
-    // Search by Name
     async searchProductsByName(query) {
         const q = encodeURIComponent(query || '');
 
-        // 1) Try NutriPlan assignment API (best-effort: multiple common endpoint patterns)
         try {
             const data = await this._tryManyJson([
                 `${this.baseUrl}products?search=${q}`,
@@ -169,10 +150,8 @@ class APIHandler {
             const list = this._unwrapList(data).map((p) => this._normalizeProduct(p)).filter(Boolean);
             if (list.length) return list;
         } catch (_) {
-            // ignore and fallback
         }
 
-        // 2) Fallback: OpenFoodFacts
         try {
             const res = await fetch(
                 `${this.productSearchUrl}?search_terms=${q}&search_simple=1&action=process&json=1&page_size=20`
@@ -184,11 +163,9 @@ class APIHandler {
         }
     }
 
-    // Search by Barcode
     async searchProductByBarcode(barcode) {
         const code = encodeURIComponent(String(barcode || '').trim());
 
-        // 1) Try NutriPlan assignment API
         try {
             const data = await this._tryManyJson([
                 `${this.baseUrl}products/barcode/${code}`,
@@ -197,15 +174,12 @@ class APIHandler {
                 `${this.baseUrl}scanner/${code}`,
             ]);
 
-            // some APIs return { product: {...} }
             const product = data.product || data.data || data;
             const norm = this._normalizeProduct(product);
             return norm ? [norm] : [];
         } catch (_) {
-            // ignore and fallback
         }
 
-        // 2) Fallback: OpenFoodFacts
         try {
             const res = await fetch(`${this.productBarcodeUrl}${code}.json`);
             const data = await res.json();
@@ -217,11 +191,9 @@ class APIHandler {
         }
     }
 
-    // Search by Category (OpenFoodFacts)
     async searchProductsByCategory(category) {
         const cat = encodeURIComponent(category || '');
 
-        // 1) Try NutriPlan assignment API
         try {
             const data = await this._tryManyJson([
                 `${this.baseUrl}products?category=${cat}`,
@@ -232,10 +204,8 @@ class APIHandler {
             const list = this._unwrapList(data).map((p) => this._normalizeProduct(p)).filter(Boolean);
             if (list.length) return list;
         } catch (_) {
-            // ignore
         }
 
-        // 2) Fallback: OpenFoodFacts
         try {
             const res = await fetch(
                 `${this.productSearchUrl}?tagtype_0=categories&tag_contains_0=contains&tag_0=${cat}&json=1&page_size=20`
@@ -248,19 +218,10 @@ class APIHandler {
     }
 }
 
-// ==========================================
-// 1.5 Toast Notifications (matches demo UX)
-// ==========================================
 class ToastManager {
     static root() {
         return document.getElementById('toast-container');
     }
-
-    /**
-     * @param {'success'|'error'|'info'} type
-     * @param {string} title
-     * @param {string} message
-     */
     static show(type, title, message) {
         const root = this.root();
         if (!root) return;
@@ -303,7 +264,6 @@ class ToastManager {
         btn?.addEventListener('click', () => this.dismiss(el));
 
         root.appendChild(el);
-        // auto dismiss
         setTimeout(() => this.dismiss(el), 3200);
     }
 
@@ -323,9 +283,6 @@ class ToastManager {
     }
 }
 
-// ==========================================
-// 2. Storage Manager & Popup Logic
-// ==========================================
 class StorageManager {
     static getLog() {
         return JSON.parse(localStorage.getItem('foodLog')) || [];
@@ -338,10 +295,8 @@ class StorageManager {
         log.push(meal);
         localStorage.setItem('foodLog', JSON.stringify(log));
 
-        // Toast (non-blocking, matches reference)
         ToastManager.show('success', 'Added to Log', `${meal.name} was added successfully.`);
 
-        // SweetAlert (fallback / accessibility)
         if (typeof Swal !== 'undefined') {
             Swal.fire({
                 title: 'Added to Log!',
@@ -377,9 +332,6 @@ class StorageManager {
     }
 }
 
-// ==========================================
-// 3. UI Class
-// ==========================================
 class UI {
     constructor() {
         this.recipesGrid = document.getElementById('recipes-grid');
@@ -404,11 +356,9 @@ class UI {
         }
     }
 
-    // --- Recipe Display ---
     displayCuisines(areas) {
         if (!this.cuisinesContainer) return;
 
-        // Normalize MealDB format: [{strArea: 'Canadian'}]
         const list = (areas || []).map(a => a.strArea || a.name || a.cuisine || a);
         const unique = Array.from(new Set(list.filter(Boolean)));
 
@@ -488,8 +438,6 @@ class UI {
             this.recipesGrid.innerHTML = `<div class="col-span-full text-center py-10 text-gray-400">No recipes found.</div>`;
             return;
         }
-
-        // Layout classes
         if (layout === 'list') {
             this.recipesGrid.className = 'grid grid-cols-1 gap-4';
         } else {
@@ -559,9 +507,7 @@ class UI {
         }).join('');
     }
 
-    // --- Meal Details ---
     displayMealDetails(meal) {
-        // Hero
         const img = document.getElementById('detail-img');
         if (img) img.src = meal.strMealThumb;
         const title = document.getElementById('detail-title');
@@ -569,7 +515,6 @@ class UI {
         const area = document.getElementById('detail-area');
         if (area) area.innerText = [meal.strArea, meal.strCategory].filter(Boolean).join(' • ');
 
-        // Ingredients (MealDB pattern: strIngredient1..20)
         const ingredientsEl = document.getElementById('detail-ingredients');
         if (ingredientsEl) {
             const items = [];
@@ -594,11 +539,9 @@ class UI {
                 : '<li class="text-gray-500">No ingredients available.</li>';
         }
 
-        // Instructions
         const instructionsEl = document.getElementById('detail-instructions');
         if (instructionsEl) instructionsEl.innerText = meal.strInstructions || 'No instructions available.';
 
-        // YouTube
         const youtubeEl = document.getElementById('detail-youtube');
         if (youtubeEl) {
             if (meal.strYoutube) {
@@ -610,13 +553,11 @@ class UI {
             }
         }
 
-        // Add to Log
         const logBtn = document.getElementById('log-meal-btn');
         if (logBtn) {
             const newBtn = logBtn.cloneNode(true);
             logBtn.parentNode.replaceChild(newBtn, logBtn);
             newBtn.onclick = () => {
-                // This demo UI doesn't have real nutrition per recipe; keep deterministic pseudo-values.
                 const seed = (meal.idMeal || '0').split('').reduce((a, c) => a + c.charCodeAt(0), 0);
                 const nutrition = {
                     name: meal.strMeal,
@@ -630,7 +571,6 @@ class UI {
         }
     }
 
-    // --- Product Scanner Display (Matches Image) ---
     displayProducts(products) {
         if(!this.productsGrid) return;
 
@@ -647,25 +587,20 @@ class UI {
         }
 
         this.productsGrid.innerHTML = products.map(p => {
-            // Support both OpenFoodFacts raw shape and our normalized shape
             const name = p.name || p.product_name || "Unknown Product";
             const img = p.image || p.image_front_small_url || p.image_front_url || "https://via.placeholder.com/150?text=No+Image";
             const brand = p.brand || p.brands || "Unknown Brand";
             const nutriscore = (p.nutriscore || (p.nutriscore_grade ? p.nutriscore_grade.toUpperCase() : '?')) || '?';
             
-            // Color code Nutri-score
             const scoreColors = { 'A': 'bg-[#038141]', 'B': 'bg-[#85BB2F]', 'C': 'bg-[#FECB02]', 'D': 'bg-[#EE8100]', 'E': 'bg-[#E63E11]' };
             const badgeColor = scoreColors[nutriscore] || 'bg-gray-400';
 
-            // OpenFoodFacts: nutriments.energy-kcal_100g ...
-            // Normalized: nutriments.kcal_100g ...
             const nm = p.nutriments || {};
             const cals = nm['energy-kcal_100g'] ?? nm.kcal_100g ?? nm.kcal ?? nm.calories ?? 0;
             const prot = nm.proteins_100g ?? nm.protein ?? nm.proteins ?? 0;
             const carbs = nm.carbohydrates_100g ?? nm.carbs_100g ?? nm.carbs ?? nm.carbohydrates ?? 0;
             const fat = nm.fat_100g ?? nm.fat ?? 0;
 
-            // Prepare data for "Add" button
             const safeData = encodeURIComponent(JSON.stringify({
                 name: name,
                 calories: Math.round(cals),
@@ -700,11 +635,9 @@ class UI {
         }).join('');
     }
 
-    // --- Food Log ---
     updateFoodLogUI() {
         const log = StorageManager.getLog();
 
-        // Totals
         const totals = StorageManager.getTodayTotals();
         const setText = (id, val) => {
             const el = document.getElementById(id);
@@ -733,10 +666,6 @@ class UI {
         }
     }
 }
-
-// ==========================================
-// 4. App Controller
-// ==========================================
 class App {
     constructor() {
         this.api = new APIHandler();
@@ -750,7 +679,6 @@ class App {
     async init() {
         this.initEvents();
         
-        // Load initial data
         const [cats, areas] = await Promise.all([
             this.api.getCategories(),
             this.api.getAreas()
@@ -760,20 +688,16 @@ class App {
         
         this.handleRoute();
 
-        // Remove Loader
         setTimeout(() => document.getElementById('app-loading-overlay').classList.add('opacity-0', 'pointer-events-none'), 800);
     }
 
     initEvents() {
-        // Router
         window.addEventListener('hashchange', () => this.handleRoute());
 
-        // Sidebar
         document.getElementById('header-menu-btn')?.addEventListener('click', () => this.toggleSidebar());
         document.getElementById('sidebar-close-btn')?.addEventListener('click', () => this.toggleSidebar());
         document.getElementById('sidebar-overlay')?.addEventListener('click', () => this.toggleSidebar());
 
-        // Close sidebar on nav click (mobile)
         document.querySelectorAll('.nav-link').forEach((a) => {
             a.addEventListener('click', () => {
                 const sidebar = document.getElementById('sidebar');
@@ -783,14 +707,11 @@ class App {
             });
         });
 
-        // Home Search
         document.getElementById('search-input')?.addEventListener('input', (e) => {
-            // lightweight debounce
             clearTimeout(this._searchT);
             this._searchT = setTimeout(() => this.loadMeals(e.target.value), 250);
         });
 
-        // Cuisine chips (delegated)
         document.getElementById('cuisines-container')?.addEventListener('click', (e) => {
             const btn = e.target.closest('.cuisine-chip');
             if (!btn) return;
@@ -798,7 +719,6 @@ class App {
             this.setActiveCuisine(cuisine);
         });
 
-        // Meal type cards (delegated)
         document.getElementById('mealtypes-container')?.addEventListener('click', (e) => {
             const btn = e.target.closest('.mealtype-card');
             if (!btn) return;
@@ -806,23 +726,19 @@ class App {
             this.setActiveMealType(mt);
         });
 
-        // Layout toggle
         document.getElementById('layout-grid-btn')?.addEventListener('click', () => this.setLayout('grid'));
         document.getElementById('layout-list-btn')?.addEventListener('click', () => this.setLayout('list'));
 
-        // Product Name Search
         document.getElementById('search-product-name-btn')?.addEventListener('click', () => {
             const val = document.getElementById('product-search-input').value;
             if(val) this.searchProducts(val, 'name');
         });
 
-        // Barcode Search
         document.getElementById('search-barcode-btn')?.addEventListener('click', () => {
             const val = document.getElementById('barcode-search-input').value;
             if(val) this.searchProducts(val, 'barcode');
         });
 
-        // Clear Food Log
         document.getElementById('clear-log-btn')?.addEventListener('click', async () => {
             const has = StorageManager.getLog().length > 0;
             if (!has) {
@@ -868,10 +784,8 @@ class App {
         const hash = window.location.hash.slice(1) || 'home';
         const [page, param] = hash.split('/'); 
 
-        // Hide all
         document.querySelectorAll('section').forEach(el => el.classList.add('hidden'));
 
-        // Show Specific
         const setTitle = (t) => {
             const el = document.getElementById('page-title');
             if (el) el.innerText = t;
@@ -901,7 +815,6 @@ class App {
 
     setActiveCuisine(cuisine) {
         this.activeCuisine = cuisine || '';
-        // chip styles
         document.querySelectorAll('.cuisine-chip').forEach((el) => {
             const isActive = (el.getAttribute('data-cuisine') || '') === this.activeCuisine;
             el.classList.toggle('bg-emerald-600', isActive);
@@ -939,7 +852,6 @@ class App {
             meals = await this.api.getMeals(q);
         }
 
-        // client-side search filter if the API response isn't search-aware
         const qq = String(q || '').trim().toLowerCase();
         if (qq) {
             meals = meals.filter(m => (m.strMeal || m.name || m.title || '').toLowerCase().includes(qq));
@@ -950,7 +862,6 @@ class App {
     }
 
     async loadMeals(query) {
-        // keep compatibility with existing callsites
         await this.refreshMeals(false);
     }
 
@@ -982,7 +893,6 @@ class App {
     }
 }
 
-// Init
 let app;
 document.addEventListener('DOMContentLoaded', () => {
     app = new App();
